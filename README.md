@@ -10,6 +10,7 @@
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-B84E36?style=flat-square)
 ![Sin dependencias](https://img.shields.io/badge/dependencias-ninguna-347054?style=flat-square)
 ![Sin telemetría](https://img.shields.io/badge/telemetr%C3%ADa-ninguna-D6A43C?style=flat-square)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-7C4864?style=flat-square)](LICENSE)
 
 [**Descargar**](https://github.com/Miguelean1/Rack-app/releases/latest) ·
 [Primeros pasos](#primeros-pasos) ·
@@ -281,3 +282,7 @@ Rack/
 Los tres tamaños, el hueco central, la separación y la transparencia del botón son constantes al principio de `ButtonWindow.cpp`. Los colores de la interfaz y los radios están en `Theme.h`; los de las paletas, en `OptionsWindow.cpp`, salvo la Original, que está en `Config.h`.
 
 </details>
+
+## Licencia
+
+Rack se distribuye con la [licencia MIT](LICENSE): puedes usarlo, modificarlo y compartirlo, también con fines comerciales, si conservas el aviso de autoría.
