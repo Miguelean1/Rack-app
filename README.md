@@ -283,6 +283,13 @@ Los tres tamaños, el hueco central, la separación y la transparencia del botó
 
 </details>
 
+<br></br>
+Si has llegado leyendo hasta esta parte, muchas gracias! Esta es la imagen que me inspiró a trabajar en este proyecto:
+<div align ="center">
+<img src="docs/capturaPrevia.png" alt="Rack: un botón circular de cuatro colores junto al panel abierto del rack Trabajo, con carpetas y documentos" width="600">
+
+</div>
+
 ## Licencia
 
 Rack se distribuye con la [licencia MIT](LICENSE): puedes usarlo, modificarlo y compartirlo, también con fines comerciales, si conservas el aviso de autoría.
