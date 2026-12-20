@@ -4,6 +4,7 @@
 #include "Theme.h"
 
 #include <shobjidl_core.h>
+#include <shlobj_core.h>
 #include <shellapi.h>
 #include <shlwapi.h>
 #include <commctrl.h>
@@ -115,6 +116,56 @@ HICON LoadSystemIcon(int index, int& size) {
         FAILED(list->GetIcon(index, ILD_TRANSPARENT, &icon)))
         icon = nullptr;
     list->Release();
+    return icon;
+}
+
+// Icono propio de un archivo (accesos directos, .url…) leído del archivo que lo contiene,
+// sin pasar por la caché de iconos de Windows: esta puede guardar uno erróneo (p. ej., el
+// globo de un acceso directo de Steam creado antes que su .ico) y no renovarlo nunca. Los
+// iconos comunes a un tipo de archivo se dejan a la caché. nullptr si no se puede: entonces
+// vale el de la caché. Hay que destruirlo.
+HICON LoadOwnIcon(const std::wstring& path, int size) {
+    if (size <= 0) return nullptr;
+    PIDLIST_ABSOLUTE pidl = nullptr;
+    if (FAILED(SHParseDisplayName(path.c_str(), nullptr, &pidl, 0, nullptr))) return nullptr;
+
+    HICON icon = nullptr;
+    IShellFolder* parent = nullptr;
+    PCUITEMID_CHILD child = nullptr;
+    if (SUCCEEDED(SHBindToParent(pidl, IID_PPV_ARGS(&parent), &child))) {
+        IExtractIconW* extract = nullptr;
+        if (SUCCEEDED(parent->GetUIObjectOf(nullptr, 1, &child, IID_IExtractIconW, nullptr,
+                                            reinterpret_cast<void**>(&extract)))) {
+            wchar_t location[MAX_PATH] = {};
+            int  index = 0;
+            UINT flags = 0;
+            // Los .url de Steam no se marcan como GIL_PERINSTANCE: basta con que no sea el
+            // icono del tipo. Su ubicación llega como file:///…
+            if (extract->GetIconLocation(GIL_FORSHELL, location, MAX_PATH, &index, &flags) == S_OK &&
+                !(flags & GIL_PERCLASS)) {
+                const UINT sizes = MAKELONG(size, size);
+                HICON smallIcon = nullptr;
+                // S_FALSE: el manejador pide que lo saque quien llama, de `location`.
+                if (extract->Extract(location, static_cast<UINT>(index), &icon, &smallIcon, sizes) != S_OK) {
+                    if (icon) DestroyIcon(icon);
+                    icon = nullptr;
+                    wchar_t file[MAX_PATH] = {};
+                    DWORD len = MAX_PATH;
+                    if (UrlIsFileUrlW(location)) {
+                        if (FAILED(PathCreateFromUrlW(location, file, &len, 0))) file[0] = L'\0';
+                    } else if (!(flags & GIL_NOTFILENAME)) {
+                        if (!ExpandEnvironmentStringsW(location, file, MAX_PATH)) file[0] = L'\0';
+                    }
+                    if (file[0] && SHDefExtractIconW(file, index, 0, &icon, nullptr, sizes) != S_OK)
+                        icon = nullptr;
+                }
+                if (smallIcon) DestroyIcon(smallIcon);
+            }
+            extract->Release();
+        }
+        parent->Release();
+    }
+    CoTaskMemFree(pidl);
     return icon;
 }
 
@@ -1460,6 +1511,12 @@ std::unique_ptr<RackPanel::Details> RackPanel::FetchDetails(const std::wstring& 
     if (SHGetFileInfoW(query.c_str(), attrs, &sfi, sizeof(sfi), flags)) {
         details->name = sfi.szDisplayName;
         details->icon = LoadSystemIcon(sfi.iIcon, details->iconSize);
+        if (!IsRemote(path) && !details->missing) {
+            if (HICON own = LoadOwnIcon(path, details->iconSize)) {
+                if (details->icon) DestroyIcon(details->icon);
+                details->icon = own;
+            }
+        }
     }
     return details;
 }
